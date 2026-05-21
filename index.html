@@ -1,0 +1,303 @@
+<!DOCTYPE html> 
+<html lang="ru"> 
+<head> 
+    <meta charset="UTF-8"> 
+    <title>V1_TERMINAL_WIKI // MONOCHROME</title> 
+    <style> 
+        :root { 
+            --bg-pure: #000000; 
+            --border-white: #ffffff; 
+            --text-main: #ffffff; 
+            --text-muted: #888888; 
+            --bg-panel: #050505; 
+        } 
+        body { 
+            background-color: var(--bg-pure); 
+            color: var(--text-muted); 
+            font-family: 'Consolas', 'Courier New', monospace; 
+            margin: 0; 
+            overflow: hidden; 
+            text-transform: uppercase; 
+            letter-spacing: 1px; 
+        } 
+        body::before { 
+            content: " "; 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: linear-gradient(rgba(255, 255, 255, 0) 50%, rgba(0, 0, 0, 0.4) 50%); 
+            background-size: 100% 4px; 
+            z-index: 10; pointer-events: none; 
+            opacity: 0.2; 
+        } 
+        .screen { 
+            height: 100vh; 
+            padding: 35px; 
+            box-sizing: border-box; 
+            border: 2px solid var(--border-white); 
+            display: flex; 
+            flex-direction: column; 
+            position: relative; 
+        } 
+        header { 
+            border-bottom: 2px solid var(--border-white); 
+            padding-bottom: 15px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+        } 
+        .sys-title { 
+            color: var(--text-main); 
+            font-weight: bold; 
+        } 
+        
+        /* Двухколоночный интерфейс */
+        .workspace {
+            display: flex;
+            flex-grow: 1;
+            margin-top: 25px;
+            gap: 25px;
+            height: calc(100% - 110px);
+        }
+
+        /* БОКОВАЯ ПАНЕЛЬ НАВИГАЦИИ */
+        .sidebar {
+            width: 220px;
+            border-right: 2px solid var(--border-white);
+            padding-right: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .sidebar-title {
+            color: var(--text-main);
+            font-size: 0.9rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+            border-bottom: 1px dashed var(--text-muted);
+            padding-bottom: 5px;
+        }
+
+        .sidebar-btn {
+            border: 1px solid var(--border-white);
+            background: var(--bg-pure);
+            color: var(--text-muted);
+            padding: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.8rem;
+            transition: all 0.1s ease-in-out;
+        }
+
+        .sidebar-btn:hover, .sidebar-btn.active {
+            background: var(--text-main);
+            color: var(--bg-pure);
+        }
+
+        /* ОСНОВНОЙ КОНТЕНТ */
+        .log-area { 
+            flex-grow: 1; 
+            overflow-y: auto; 
+            display: flex;
+            flex-direction: column;
+        } 
+        .prompt { 
+            color: var(--text-main); 
+            margin-right: 12px; 
+        } 
+        
+        /* Динамическая сетка кнопок подкатегорий */ 
+        .grid-layout { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); 
+            gap: 15px; 
+            margin-top: 25px; 
+        } 
+        .cell {  
+            border: 1px solid var(--border-white); 
+            background: var(--bg-panel); 
+            color: var(--text-muted); 
+            padding: 18px; 
+            cursor: pointer; 
+            text-align: center; 
+            font-weight: bold; 
+            transition: all 0.1s ease-in-out; 
+            white-space: nowrap; 
+            overflow: hidden; 
+            text-overflow: ellipsis; 
+        } 
+        .cell:hover { 
+            background: var(--text-main); 
+            color: var(--bg-pure); 
+        } 
+        /* Информационное окно описания */ 
+        .data-stream { 
+            margin-top: 35px; 
+            border-left: 2px solid var(--border-white); 
+            padding: 5px 0 5px 20px; 
+            background: #020202; 
+            min-height: 120px; 
+            flex-grow: 1;
+            overflow-y: auto;
+        } 
+        .stream-title { 
+            color: var(--text-main); 
+            font-size: 0.9rem; 
+            margin-bottom: 8px; 
+        } 
+        #weapon-desc { 
+            font-size: 0.85rem; 
+            line-height: 1.6; 
+            text-transform: none; 
+            color: var(--text-muted); 
+        } 
+        footer { 
+            margin-top: auto; 
+            font-size: 0.75rem; 
+            color: var(--text-muted); 
+            display: flex; 
+            justify-content: space-between; 
+            border-top: 1px solid var(--border-white); 
+            padding-top: 15px; 
+        } 
+        .cursor { 
+            display: inline-block; 
+            width: 8px; 
+            height: 12px; 
+            background: var(--text-main); 
+            animation: blink 1s step-end infinite; 
+        } 
+        @keyframes blink { 50% { opacity: 0; } } 
+    </style> 
+</head> 
+<body> 
+    <div class="screen"> 
+        <header> 
+            <div class="sys-title">V1_TERMINAL_SYSTEM // WIKI_CORE</div> 
+            <div>STATUS: READY</div> 
+        </header> 
+        
+        <div class="workspace">
+            <!-- БОКОВАЯ ПАНЕЛЬ НАВИГАЦИИ (СТРОГО 4 КНОПКИ) -->
+            <aside class="sidebar">
+                <div class="sidebar-title">// НАВИГАЦИЯ</div>
+                <div class="sidebar-btn" onclick="changeCategory('main', this)">00 // ГЛАВНАЯ</div>
+                <div class="sidebar-btn active" onclick="changeCategory('armory', this)">01 // АРСЕНАЛ</div>
+                <div class="sidebar-btn" onclick="changeCategory('enemies', this)">02 // ВРАГИ</div>
+                <div class="sidebar-btn" onclick="changeCategory('secrets', this)">03 // СЕКРЕТЫ</div>
+            </aside>
+
+            <!-- ОСНОВНАЯ ЗОНА С ДАННЫМИ -->
+            <main class="log-area"> 
+                <p id="sys-prompt"><span class="prompt">[SYS]</span> БАЗА ДАННЫХ АРСЕНАЛА ЗАГРУЖЕНА. ВЫБЕРИТЕ ОБЪЕКТ<span class="cursor"></span></p> 
+                
+                <!-- Динамический контейнер кнопок --> 
+                <div class="grid-layout" id="sub-buttons"></div> 
+                
+                <!-- Инфобокс вывода данных --> 
+                <div class="data-stream"> 
+                    <div class="stream-title" id="stream-label">// ОПИСАНИЕ МОДУЛЯ:</div> 
+                    <div id="weapon-desc">Нажмите на любую оружейную ячейку выше, чтобы загрузить данные из терминала.</div> 
+                </div> 
+            </main> 
+        </div>
+
+        <footer> 
+            <span>MANKIND IS DEAD. BLOOD IS FUEL. HELL IS FULL.</span> 
+            <span>TERMINAL_DATABASE_v1.4</span> 
+        </footer> 
+    </div> 
+
+    <script> 
+        const armoryDB = { 
+            revolver: "<b>[ МАКРО-ОБЗОР ]</b><br>REVOLVER — Полуавтоматическое высокоточное хитскан-оружие, являющееся базовым инструментом V1.<br><br><b>[ MOD_1 // PIERCER ]</b><br>Позволяет накапливать энергию для мощного выстрела, пробивающего цели насквозь.<br><br><b>[ MOD_2 // MARKSMAN ]</b><br>Дает возможность подбрасывать монеты, рикошет от которых автоматически наводится на уязвимые точки врагов.<br><br><b>[ MOD_3 // SHARPSHOOTER ]</b><br>Выпускает разрушительный луч, рикошетящий от стен и взрывающий вражеские снаряды.<br><br><b>[ ALTERNATE // SLAB REVOLVER ]</b><br>Радикально увеличивает базовый урон всех вариаций, но накладывает штраф на общую скорострельность из-за необходимости взвода тяжелого курка.", 
+            shotgun: "<b>[ МАКРО-ОБЗОР ]</b><br>SHOTGUN — Мощное гладкоствольное кинетическое оружие ближнего боя, использующее концентрированную полимерную дробь.<br><br><b>[ MOD_1 // CORE EJECT ]</b><br>Позволяет выстреливать нестабильное ядро, которое взрывается при контакте с землей или при детонации от хитскан-выстрела (Core Snipe).<br><br><b>[ MOD_2 // PUMP CHARGE ]</b><br>Использует систему ручной накачки давления для многократного усиления мощности и радиуса разлета. Избыточная третья накачка провоцирует контролируемый тактический взрыв, наносящий урон самому V1.<br><br><b>[ MOD_3 // SAWED-ON ]</b><br>Добавляет бензопилу для экстремального контактного ближнего боя.<br><br><b>[ ALTERNATE // JACKHAMMER ]</b><br>Полностью заменяет огнестрельный режим на механический отбойный молоток, наносящий колоссальный урон, масштабируемый пропорционально скорости движения (Momentum) и высоте падения машины.", 
+            nailgun: "<b>[ МАКРО-ОБЗОР ]</b><br>NAILGUN — Высокоскоростное пневматическое орудие подавления.<br><br><b>[ MOD_1 // ATTRACTOR ]</b><br>Позволяет устанавливать на поле боя или прямо на врагов магнитные маяки, принудительно стягивающие все выпущенные гвозди в единую точку для мгновенной аннигиляции бронированных целей.<br><br><b>[ MOD_2 // OVERHEAT ]</b><br>Использует тепловые аккумуляторы: при непрерывной стрельбе накапливается тепловая энергия, которую можно высвободить в виде разрушительной огненной очереди, плавящей защиту тяжелых противников.<br><br><b>[ MOD_3 // JUMPSTART ]</b><br>Позволяет проводить цепной электрический разряд по цепочке гвоздей.<br><br><b>[ ALTERNATE // SAWBLADE LAUNCHER ]</b><br>Полностью перерабатывает механику, заменяя легкие гвозди на тяжелые стальные пилы, которые способны бесконечно рикошетить от твердых поверхностей и задерживаться в зоне действия магнитных полей, образуя стационарные зоны смертоносного кругового урона.",
+            railcannon: "<b>[ МАКРО-ОБЗОР ]</b><br>RAILCANNON — Сверхмощное тактическое орудие судного дня, использующее технологию рельсового разгона частиц. Обладает единым общим кулдауном длительностью в 20 секунд для всех доступных модификаций.<br><br><b>[ MOD_1 // ELECTRIC ]</b><br>Генерирует мгновенный пробивающий луч бесконечной дальности, наносящий огромный урон по линии выстрела и идеально подходящий для комбинаций с монетами револьвера (Railcoin).<br><br><b>[ MOD_2 // SCREWDRIVER ]</b><br>Выстреливает массивным бурильным гарпуном, который фиксируется в теле жертвы, наносит непрерывный урон в течение времени и вызывает массивное кровотечение, создавая зону гарантированного лечения для V1.<br><br><b>[ MOD_3 // MALICIOUS ]</b><br>Эмулирует энергетическую атаку высших демонов (Malicious Face), вызывая колоссальный точечный взрыв при контакте с любой поверхностью, что позволяет моментально зачищать плотные группы врагов.",
+            rocket_launcher: "<b>[ МАКРО-ОБЗОР ]</b><br>ROCKET LAUNCHER — Тяжелый комплекс запуска реактивных снарядов. Базовые ракеты наносят прямой урон взрывной волной, но не детонируют при падении на V1, если тот находится в воздухе.<br><br><b>[ MOD_1 // FREEZEFRAME ]</b><br>Дает возможность мгновенно останавливать время для всех выпущенных ракет прямо в воздухе; это позволяет использовать их в качестве мобильных платформ для полета (Rocket Riding).<br><br><b>[ MOD_2 // S.R.S. CANNON ]</b><br>Оснащен пусковой установкой тяжелых пушечных ядер, которые сбивают крупных врагов с ног и могут быть повторно отражены ударом руки (Feedbacker) для проведения сокрушительного парирования.<br><br><b>[ MOD_3 // FIRESTARTER ]</b><br>Позволяет распылять легковоспламеняющееся масло, которое можно поджечь для создания обширных зон непрерывного горения."
+        }; 
+
+        const enemiesDB = {
+            husks: "<b>[ КЛАССИФИКАЦИЯ // HUSKS (ОБОЛОЧКИ) ]</b><br>Физические воплощения человеческих душ в Аду. Их сила зависит от известности при жизни.<br><br>• <b>Filth:</b> Низшая форма. Безрукие существа, атакующие в ближнем бою.<br>• <b>Stray:</b> Фокусируют ментальную энергию во взрывные сферы.<br>• <b>Schism:</b> Двуглавые создания, ведущие нестабильный шквальный обстрел.<br>• <b>Soldier:</b> Аугментированные оболочки. Могут блокировать легкие атаки.<br>• <b>Stalker:</b> Переносят песок, лишающий V1 возможности лечиться кровью.",
+            demons: "<b>[ КЛАССИФИКАЦИЯ // DEMONS (ДЕМОНЫ) ]</b><br>Существа, зародившиеся из материи Ада (камня и лавы). Обладают прочной каменной броней.<br><br>• <b>Malicious Face:</b> Летающие каменные головы. Стрелят хитскан-лучами.<br>• <b>Cerberus:</b> Живые статуи-хранители. Атакуют сокрушительными ударами.<br>• <b>Hideous Mass:</b> Огромные костяные конструкции. Стреляют гарпунами и кислотой.",
+            machines: "<b>[ КЛАССИФИКАЦИЯ // MACHINES (МАШИНЫ) ]</b><br>Боевые роботы периода Столетней Войны. Вторглись в Ад ради сбора крови для заправки систем.<br><br>• <b>Swordsmachine:</b> Бродячий робот, вооруженный моторным мечом.<br>• <b>Drone:</b> Воздушные единицы наблюдения. Пикируют на V1 при уничтожении.<br>• <b>Streetcleaner:</b> это Машины , которые впервые появляются в миссии 1-2:THE BURNING WORLD   <br>• <b>Gutterman:</b> это Высшая Машина, впервые представленная на уровне [7-2 // LIGHT UP THE NIGHT].<br>• <b>Guttertank:</b>  это Высшие Машины, которые впервые появляются в миссии [7-2 // LIGHT UP THE NIGHT]. Они представляют из себя больших, красных роботов, похожих на танки, которые стреляют ракетами из встроенной ракетной установки, нанося сильные удары вблизи..<br>V2:</b>это Верховная Машина, которая дебютирует в [1-4 // CLAIR DE LUNE] и появляется для реванша с V1 в [4-4 // CLAIR DE SOLEIL]. V2 является первым серьезным боссом в ACT I: INFINITE HYPERDEATH, который идентичен V1 во внешности и способностям.V2 показывается незадолго до его первого боя, он мельком скользит по поместью после того, как V1 помещает первый синий череп на один из пьедесталов. Столкнувшись с V1, он кланяется перед началом боя.Во втором бою V2 сидит на троне в ACT 2: IMPERFECT HATRED. Когда V1 входит в комнату, V2 встает и хрустит костяшками пальцев перед началом боя",
+            angels: "<b>[ КЛАССИФИКАЦИЯ // ANGELS (АНГЕЛЫ) ]</b><br>Посланники Небес, прибывшие в Ад для контроля очищения и истребления грешников.<br><br>• <b>Virtue:</b> Проецируют карающие световые лучи сверху.<br>• <b>Gabriel:</b> Верховный архангел, Судья Ада. Невероятно мобильный и опасный босс.",
+            prime_souls: "<b>[ КЛАССИФИКАЦИЯ // PRIME SOULS (ПРАЙМ-ДУШИ) ]</b><br>Вершина проявления человеческой воли. Души оболочек, ставшие настолько сильными, что им больше не нужны физические тела.<br><br>• <b>Minos Prime:</b> Душа Короля Миноса. Обладает запредельной скоростью ближнего боя.<br>• <b>Sisyphus Prime:</b> Душа Короля Сизифа. Чрезвычайно прочный враг, использующий взрывную энергию.",
+            other_enemies: "<b>[ КЛАССИФИКАЦИЯ // OTHER (ДРУГИЕ УГРОЗЫ) ]</b><br>Специфические аномалии, живые тюрьмы и паранормальные феномены глубоких слоев Ада, не поддающиеся стандартной биологической или технической классификации терминалов.<br><br>• <b>Flesh Prison:</b> Биоорганическая живая тюрьма, созданная Советом для удержания души Миноса. Способна к активной регенерации и вызову мини-сфер.<br>• <b>Flesh Panopticon:</b> Улучшенная, укрепленная органическая структура-крепость, спроектированная для вечного сдерживания Сизифа.<br>• <b>Something Wicked:</b> Нематериальная, полностью неуязвимая плотоядная сущность, обитающая в абсолютной темноте секретных подуровней (0-S). Реагирует исключительно на звук шагов."
+        };
+
+        function changeCategory(category, buttonElement) {
+            document.querySelectorAll('.sidebar-btn').forEach(btn => btn.classList.remove('active'));
+            buttonElement.classList.add('active');
+            
+            const grid = document.getElementById('sub-buttons');
+            const prompt = document.getElementById('sys-prompt');
+            const descBox = document.getElementById('weapon-desc');
+            const label = document.getElementById('stream-label');
+            
+            grid.innerHTML = ""; 
+            
+            if (category === 'armory') {
+                prompt.innerHTML = '<span class="prompt">[SYS]</span> БАЗА ДАННЫХ АРСЕНАЛА ЗАГРУЖЕНА. ВЫБЕРИТЕ ОБЪЕКТ<span class="cursor"></span>';
+                label.innerText = '// ОПИСАНИЕ МОДУЛЯ:';
+                descBox.innerText = "Нажмите на любую оружейную ячейку выше, чтобы загрузить данные из терминала.";
+                descBox.style.color = "var(--text-muted)";
+                
+                const items = [
+                    { name: "01 // REVOLVER", key: "revolver" },
+                    { name: "02 // SHOTGUN", key: "shotgun" },
+                    { name: "03 // NAILGUN", key: "nailgun" },
+                    { name: "04 // RAILCANNON", key: "railcannon" },
+                    { name: "05 // ROCKET LAUNCHER", key: "rocket_launcher" }
+                ];
+                items.forEach(item => {
+                    const btn = document.createElement('div');
+                    btn.className = 'cell';
+                    btn.innerText = item.name;
+                    btn.onclick = () => {
+                        descBox.innerHTML = armoryDB[item.key];
+                        descBox.style.color = "var(--text-main)";
+                    };
+                    grid.appendChild(btn);
+                });
+                
+            } else if (category === 'enemies') {
+                prompt.innerHTML = '<span class="prompt">[SYS]</span> СИСТЕМА ИДЕНТИФИКАЦИИ ВРАЖЕСКИХ ЦЕЛЕЙ АКТИВНА<span class="cursor"></span>';
+                label.innerText = '// КЛАССИФИКАЦИЯ БЕСТИАРИЯ:';
+                descBox.innerText = "Выберите категорию угрозы для вывода тактического анализа существ.";
+                descBox.style.color = "var(--text-muted)";
+                
+                // Сетка врагов теперь включает кнопку ДРУГОЕ шестым элементом
+                const items = [
+                    { name: "01 // HUSKS (ОБОЛОЧКИ)", key: "husks" },
+                    { name: "02 // DEMONS (ДЕМОНЫ)", key: "demons" },
+                    { name: "03 // MACHINES (МАШИНЫ)", key: "machines" },
+                    { name: "04 // ANGELS (АНГЕЛЫ)", key: "angels" },
+                    { name: "05 // PRIME SOULS", key: "prime_souls" },
+                    { name: "06 // ДРУГОЕ // OTHER", key: "other_enemies" }
+                ];
+                items.forEach(item => {
+                    const btn = document.createElement('div');
+                    btn.className = 'cell';
+                    btn.innerText = item.name;
+                    btn.onclick = () => {
+                        descBox.innerHTML = enemiesDB[item.key];
+                        descBox.style.color = "var(--text-main)";
+                    };
+                    grid.appendChild(btn);
+                });
+                
+            } else {
+                prompt.innerHTML = `<span class="prompt">[SYS]</span> ПОПЫТКА СВЯЗИ С СЕКТОРОМ [${category.toUpperCase()}]<span class="cursor"></span>`;
+                label.innerText = '// СИСТЕМНОЕ УВЕДОМЛЕНИЕ:';
+                descBox.innerHTML = `ДАННЫЕ РАЗДЕЛA [${category.toUpperCase()}] ПОВРЕЖДЕНЫ ИЛИ ЗАБЛОКИРОВАНЫ АДМИНИСТРАЦИЕЙ СОВЕТА.`;
+                descBox.style.color = "var(--text-muted)";
+            }
+        }
+
+        window.onload = () => {
+            const initialActiveBtn = document.querySelector('.sidebar-btn.active');
+            changeCategory('armory', initialActiveBtn);
+        };
+    </script> 
+</body> 
+</html>
